@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>真心话大冒险(vx:swjd1564972)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1, h2, h3 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        input, select, textarea, button {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 100%;
+        }
+        
+        button {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #ff5252;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-group button {
+            flex: 1;
+        }
+        
+        .player-list, .question-list {
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .player-item, .question-item {
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .player-item:last-child, .question-item:last-child {
+            border-bottom: none;
+        }
+        
+        .delete-btn {
+            color: #ff6b6b;
+            cursor: pointer;
+            background: none;
+            border: none;
+            width: auto;
+            padding: 0 5px;
+        }
+        
+        .wheel-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        /* 替换原来的 .wheel 样式 */
+        .wheel {
+          width: 300px;
+          height: 300px;
+          border-radius: 50%;
+          margin: 0 auto;
+          position: relative;
+          transition: transform 3s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+          transform: rotate(0deg);
+          box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+          background: conic-gradient(
+            from 0deg,
+            #ff6b6b 0deg 45deg, 
+            #ff9e6b 45deg 90deg,
+            #ffcf6b 90deg 135deg,
+            #9bde7e 135deg 180deg,
+            #6bb5ff 180deg 225deg,
+            #9d6bff 225deg 270deg,
+            #ff6bc4 270deg 315deg,
+            #ff6b6b 315deg 360deg
+          );
+          border: 8px solid #fff;
+          overflow: hidden;
+        }
+        
+        /* 添加转盘内部装饰 */
+        .wheel::before {
+          content: '';
+          position: absolute;
+          top: 10px;
+          left: 10px;
+          right: 10px;
+          bottom: 10px;
+          border: 3px solid rgba(255, 255, 255, 0.3);
+          border-radius: 50%;
+          pointer-events: none;
+        }
+        
+        /* 添加中心圆点 */
+        .wheel::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 30px;
+          height: 30px;
+          background: #fff;
+          border: 4px solid #ff6b6b;
+          border-radius: 50%;
+          transform: translate(-50%, -50%);
+          box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* 改进指针样式 */
+        .wheel-pointer {
+          position: absolute;
+          top: -25px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 0;
+          height: 0;
+          border-left: 20px solid transparent;
+          border-right: 20px solid transparent;
+          border-top: 30px solid #ff6b6b;
+          z-index: 10;
+          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        }
+        
+        /* 添加转盘项样式 */
+        .wheel-item {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: rotate(var(--item-rotate)) translateX(100px) rotate(calc(-1 * var(--item-rotate)));
+          transform-origin: 0 0;
+          text-align: center;
+          font-weight: bold;
+          font-size: 14px;
+          color: white;
+          text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+          white-space: nowrap;
+          padding: 5px;
+          background: rgba(0, 0, 0, 0.3);
+          border-radius: 10px;
+        }
+        
+        /* 添加旋转动画效果 */
+        @keyframes spinGlow {
+          0% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.5); }
+          50% { box-shadow: 0 0 40px rgba(255, 107, 107, 0.8); }
+          100% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.5); }
+        }
+        
+        .spinning {
+          animation: spinGlow 0.5s infinite;
+        }
+        
+        /* 添加结果高亮动画 */
+        @keyframes winnerPulse {
+          0% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+          100% { transform: scale(1); }
+        }
+        
+        .winner {
+          animation: winnerPulse 1s ease-in-out 3;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons button {
+            width: auto;
+            min-width: 100px;
+        }
+        
+        .groups-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .group {
+            background: #f9f9f9;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 200px;
+            flex: 1;
+        }
+        
+        .group-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+            color: #ff6b6b;
+        }
+        
+        .group-members {
+            min-height: 100px;
+        }
+        
+        .group-member {
+            background: white;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 4px;
+            border: 1px solid #eee;
+            cursor: move;
+        }
+        
+        .group-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+        
+        .group-controls button {
+            width: auto;
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+        
+        .selection-process {
+            margin: 15px 0;
+            padding: 10px;
+            background: #f0f8ff;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .stats-container {
+            margin-top: 20px;
+        }
+        
+        .stat-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .stat-name {
+            width: 100px;
+            text-align: right;
+            padding-right: 10px;
+        }
+        
+        .stat-bar-inner {
+            flex-grow: 1;
+            height: 20px;
+            background: #eee;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .stat-bar-fill {
+            height: 100%;
+            background: #ff6b6b;
+            border-radius: 10px;
+            transition: width 0.5s;
+        }
+        
+        .stat-value {
+            width: 50px;
+            text-align: left;
+            padding-left: 10px;
+        }
+        
+        .sort-controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+        
+        .sort-controls button {
+            width: auto;
+            margin-left: 10px;
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+        /* 添加在CSS部分的最后，在@media查询之前 */
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ff6b6b;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .tab.active {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab:hover {
+            background: #ff9e9e;
+            color: white;
+        }        
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-wrap: wrap;
+            }
+            
+            .tab {
+                flex: 1;
+                min-width: 100px;
+                font-size: 0.9em;
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>真心话大冒险</h1>
+    
+    <!-- 替换整个容器部分 -->
+    <div class="container">
+        <!-- 标签页导航 -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('players')">玩家管理</button>
+            <button class="tab" onclick="showTab('questions')">题目管理</button>
+            <button class="tab" onclick="showTab('settings')">游戏设置</button>
+            <button class="tab" onclick="showTab('stats')">游戏统计</button>
+            <button class="tab" onclick="showTab('game')">开始游戏</button>
+        </div>
+        
+        <!-- 玩家管理 -->
+        <div class="tab-content active" id="players-tab">
+            <div class="section">
+                <h2>玩家管理</h2>
+                <div class="input-group">
+                    <input type="text" id="player-name" placeholder="输入玩家名称">
+                    <button onclick="addPlayer()">添加玩家</button>
+                </div>
+                <div class="player-list" id="players-list"></div>
+                
+                <h3>分组设置</h3>
+                <div class="input-group">
+                    <label for="group-mode">启用分组模式:</label>
+                    <input type="checkbox" id="group-mode" onchange="toggleGroupMode()">
+                </div>
+                
+                <div id="group-settings" style="display: none;">
+                    <div class="input-group">
+                        <label for="group-count">分组数量:</label>
+                        <input type="number" id="group-count" min="2" value="3">
+                        <button onclick="createGroups()">随机分组</button>
+                        <button onclick="addCustomGroup()">添加自定义分组</button>
+                        <button onclick="resetGroups()" style="background-color: #ff4757;">重置所有分组</button>
+                    </div>
+                    
+                    <div class="groups-container" id="groups-container"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 题目管理 -->
+        <div class="tab-content" id="questions-tab">
+          <div class="section">
+            <h2>题目管理</h2>
+            <div class="input-group">
+              <select id="bulk-question-type">
+                <option value="truth">真心话</option>
+                <option value="dare">大冒险</option>
+              </select>
+              <textarea id="bulk-questions" placeholder="每行输入一个题目" rows="5"></textarea>
+              <button onclick="addBulkQuestions()">批量添加题目</button>
+            </div>
+            
+            <!-- 在这里添加重置按钮 -->
+            <div class="btn-group" style="margin: 15px 0;">
+              <button onclick="resetQuestionsUsage()" style="background-color: #ffa502;">重置题目使用状态</button>
+            </div>
+            
+            <h3>真心话题目</h3>
+            <div class="question-list" id="truth-questions"></div>
+            
+            <h3>大冒险题目</h3>
+            <div class="question-list" id="dare-questions"></div>
+          </div>
+        </div>
+        
+        <!-- 游戏设置 -->
+        <div class="tab-content" id="settings-tab">
+            <div class="section">
+                <h2>游戏设置</h2>
+                <div class="input-group">
+                    <label for="max-refusals">最大拒绝次数:</label>
+                    <input type="number" id="max-refusals" min="0" value="3">
+                </div>
+                
+                <div class="btn-group">
+                    <button onclick="saveSettings()">保存设置</button>
+                    <button onclick="resetAllData()" style="background-color: #ff4757;">重置所有数据</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 统计信息 -->
+        <div class="tab-content" id="stats-tab">
+            <div class="section">
+                <h2>游戏统计</h2>
+                <div class="sort-controls">
+                    <button onclick="sortStats('name')">按名称排序</button>
+                    <button onclick="sortStats('value')">按拒绝次数排序</button>
+                </div>
+                <div class="stats-container" id="stats-container"></div>
+            </div>
+        </div>
+        
+        <!-- 游戏主区域 -->
+        <div class="tab-content" id="game-tab">
+            <div class="section full-width">
+                <h2>游戏</h2>
+                
+                <div class="selection-process" id="selection-process">
+                    当前选择: 玩家
+                </div>
+                
+                <div class="wheel-container">
+                    <div class="wheel-pointer"></div>
+                    <div class="wheel" id="wheel"></div>
+                </div>
+                
+                <div class="btn-group">
+                    <button onclick="spinWheel()">开始旋转</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 结果显示模态框 -->
+    <div class="modal" id="result-modal">
+        <div class="modal-content">
+            <h2>选中玩家</h2>
+            <p id="selected-group"></p>
+            <p id="selected-player"></p>
+            <div class="modal-buttons">
+                <button onclick="showQuestion('truth')">真心话</button>
+                <button onclick="showQuestion('dare')">大冒险</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 问题显示模态框 -->
+    <div class="modal" id="question-modal">
+        <div class="modal-content">
+            <h2 id="question-type-title">真心话</h2>
+            <p id="question-content"></p>
+            <p>拒绝次数: <span id="refuse-count">0</span>/<span id="max-refuse-count">3</span></p>
+            <div class="modal-buttons">
+                <button onclick="refuseAnswer()" id="refuse-btn">拒绝</button>
+                <button onclick="closeQuestionModal()">接受</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 初始化数据
+        let players = [];
+        let questions = { truth: [], dare: [] };
+        let usedQuestions = { truth: new Set(), dare: new Set() }; // 添加这行
+        let stats = {};
+        let settings = {
+            maxRefusals: 3,
+            groupMode: false,
+            groupCount: 3,
+            groups: []
+        };
+        let gameState = {
+            currentStep: 'player',
+            selectedGroup: null,
+            selectedPlayer: null,
+            availablePlayers: []
+        };
+        
+        // DOM元素
+        const wheel = document.getElementById('wheel');
+        const resultModal = document.getElementById('result-modal');
+        const questionModal = document.getElementById('question-modal');
+        const selectedPlayerSpan = document.getElementById('selected-player');
+        const selectedGroupSpan = document.getElementById('selected-group');
+        const questionContent = document.getElementById('question-content');
+        const questionTypeTitle = document.getElementById('question-type-title');
+        const refuseCountSpan = document.getElementById('refuse-count');
+        const maxRefuseCountSpan = document.getElementById('max-refuse-count');
+        const selectionProcessDiv = document.getElementById('selection-process');
+        const groupSettingsDiv = document.getElementById('group-settings');
+        const groupModeCheckbox = document.getElementById('group-mode');
+        
+        // 添加在 init() 函数之前
+        // 显示标签页
+        function showTab(tabName) {
+            // 隐藏所有标签内容
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 取消所有标签的激活状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的标签内容
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // 激活选中的标签
+            document.querySelectorAll('.tab').forEach(tab => {
+                if (tab.textContent.includes(getTabChineseName(tabName))) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            // 如果是游戏标签，刷新转盘
+            if (tabName === 'game') {
+                renderWheel();
+            }
+        }
+        
+        // 获取标签的中文名称
+        function getTabChineseName(tabName) {
+            const names = {
+                'players': '玩家管理',
+                'questions': '题目管理',
+                'settings': '游戏设置',
+                'stats': '游戏统计',
+                'game': '开始游戏'
+            };
+            return names[tabName] || tabName;
+        }
+        
+        // 修改 init() 函数，确保正确初始化
+        function init() {
+            loadPlayers();
+            loadQuestions();
+            loadStats();
+            loadSettings();
+            loadGameState();
+            
+            renderPlayers();
+            renderQuestions();
+            renderStats();
+            renderGroups();
+            updateSelectionProcess();
+            renderWheel();
+            
+            // 初始化分组模式
+            groupModeCheckbox.checked = settings.groupMode;
+            toggleGroupModeUI();
+            
+            // 确保第一个标签是激活状态
+            showTab('players');
+        }
+        
+        // 加载数据
+        function loadPlayers() {
+            const savedPlayers = localStorage.getItem('truthOrDarePlayers');
+            if (savedPlayers) players = JSON.parse(savedPlayers);
+        }
+        
+        function loadQuestions() {
+            const savedQuestions = localStorage.getItem('truthOrDareQuestions');
+            if (savedQuestions) questions = JSON.parse(savedQuestions);
+            
+            // 加载已使用的题目
+            const savedUsedQuestions = localStorage.getItem('truthOrDareUsedQuestions');
+            if (savedUsedQuestions) {
+                const parsed = JSON.parse(savedUsedQuestions);
+                usedQuestions.truth = new Set(parsed.truth || []);
+                usedQuestions.dare = new Set(parsed.dare || []);
+            }
+        }
+        
+        function saveQuestions() {
+            localStorage.setItem('truthOrDareQuestions', JSON.stringify(questions));
+            // 保存已使用的题目
+            localStorage.setItem('truthOrDareUsedQuestions', JSON.stringify({
+                truth: Array.from(usedQuestions.truth),
+                dare: Array.from(usedQuestions.dare)
+            }));
+        }
+        
+        function loadStats() {
+            const savedStats = localStorage.getItem('truthOrDareStats');
+            if (savedStats) stats = JSON.parse(savedStats);
+        }
+        
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('truthOrDareSettings');
+            if (savedSettings) {
+                settings = JSON.parse(savedSettings);
+                // 更新UI
+                document.getElementById('max-refusals').value = settings.maxRefusals;
+                document.getElementById('group-count').value = settings.groupCount;
+            }
+        }
+        
+        function loadGameState() {
+            const savedGameState = localStorage.getItem('truthOrDareGameState');
+            if (savedGameState) gameState = JSON.parse(savedGameState);
+        }
+        
+        // 渲染数据到UI
+        function renderPlayers() {
+            const playersList = document.getElementById('players-list');
+            playersList.innerHTML = '';
+            
+            players.forEach(player => {
+                const playerItem = document.createElement('div');
+                playerItem.className = 'player-item';
+                playerItem.innerHTML = `
+                    ${player}
+                    <span class="delete-btn" onclick="removePlayer('${player}')">×</span>
+                `;
+                playersList.appendChild(playerItem);
+            });
+        }
+        
+        function renderQuestions() {
+            const truthQuestions = document.getElementById('truth-questions');
+            const dareQuestions = document.getElementById('dare-questions');
+            
+            truthQuestions.innerHTML = '';
+            dareQuestions.innerHTML = '';
+            
+            questions.truth.forEach((question, index) => {
+                const questionItem = document.createElement('div');
+                questionItem.className = 'question-item';
+                questionItem.innerHTML = `
+                    ${index + 1}. ${question}
+                    <span class="delete-btn" onclick="removeQuestion('truth', ${index})">×</span>
+                `;
+                truthQuestions.appendChild(questionItem);
+            });
+            
+            questions.dare.forEach((question, index) => {
+                const questionItem = document.createElement('div');
+                questionItem.className = 'question-item';
+                questionItem.innerHTML = `
+                    ${index + 1}. ${question}
+                    <span class="delete-btn" onclick="removeQuestion('dare', ${index})">×</span>
+                `;
+                dareQuestions.appendChild(questionItem);
+            });
+        }
+        
+        function renderStats(sortBy = 'value') {
+            const statsContainer = document.getElementById('stats-container');
+            statsContainer.innerHTML = '';
+            
+            // 获取玩家统计数据并排序
+            let sortedStats = Object.entries(stats);
+            
+            if (sortBy === 'name') {
+                sortedStats.sort((a, b) => a[0].localeCompare(b[0]));
+            } else {
+                sortedStats.sort((a, b) => b[1] - a[1]);
+            }
+            
+            // 找到最大值用于比例计算
+            const maxValue = sortedStats.length > 0 ? Math.max(...sortedStats.map(item => item[1])) : 1;
+            
+            sortedStats.forEach(([player, value]) => {
+                const percentage = (value / maxValue) * 100;
+                
+                const statBar = document.createElement('div');
+                statBar.className = 'stat-bar';
+                statBar.innerHTML = `
+                    <div class="stat-name">${player}</div>
+                    <div class="stat-bar-inner">
+                        <div class="stat-bar-fill" style="width: ${percentage}%"></div>
+                    </div>
+                    <div class="stat-value">${value}</div>
+                `;
+                
+                statsContainer.appendChild(statBar);
+            });
+            
+            if (sortedStats.length === 0) {
+                statsContainer.innerHTML = '<p>暂无统计数据</p>';
+            }
+        }
+        
+        function renderGroups() {
+            const groupsContainer = document.getElementById('groups-container');
+            groupsContainer.innerHTML = '';
+            
+            settings.groups.forEach((group, index) => {
+                const groupElement = document.createElement('div');
+                groupElement.className = 'group';
+                groupElement.dataset.groupIndex = index;
+                
+                let membersHTML = '';
+                group.players.forEach(player => {
+                    membersHTML += `<div class="group-member" draggable="true" data-player="${player}">${player}</div>`;
+                });
+                
+                groupElement.innerHTML = `
+                    <div class="group-title">组 ${index + 1}</div>
+                    <div class="group-members">${membersHTML}</div>
+                    <div class="group-controls">
+                        <button onclick="removeGroup(${index})">删除该组</button>
+                    </div>
+                `;
+                
+                groupsContainer.appendChild(groupElement);
+            });
+            
+            // 设置拖放事件
+            setupDragAndDrop();
+        }
+        
+        function setupDragAndDrop() {
+            const groupMembers = document.querySelectorAll('.group-member');
+            const groups = document.querySelectorAll('.group');
+            
+            groupMembers.forEach(member => {
+                member.addEventListener('dragstart', dragStart);
+            });
+            
+            groups.forEach(group => {
+                group.addEventListener('dragover', dragOver);
+                group.addEventListener('drop', drop);
+            });
+        }
+        
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', JSON.stringify({
+                player: e.target.dataset.player,
+                sourceGroup: e.target.closest('.group').dataset.groupIndex
+            }));
+        }
+        
+        function dragOver(e) {
+            e.preventDefault();
+        }
+        
+        function drop(e) {
+            e.preventDefault();
+            const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+            const sourceGroupIndex = parseInt(data.sourceGroup);
+            const targetGroupIndex = parseInt(e.currentTarget.dataset.groupIndex);
+            const player = data.player;
+            
+            if (sourceGroupIndex !== targetGroupIndex) {
+                // 从原组移除玩家
+                settings.groups[sourceGroupIndex].players = settings.groups[sourceGroupIndex].players.filter(p => p !== player);
+                
+                // 添加到目标组
+                if (!settings.groups[targetGroupIndex].players.includes(player)) {
+                    settings.groups[targetGroupIndex].players.push(player);
+                }
+
+                 // 重置所有分组的可用玩家列表
+                settings.groups.forEach(group => {
+                    group.availablePlayers = [...group.players];
+                });
+        
+                // 重置游戏状态
+                gameState.currentStep = settings.groupMode ? 'group' : 'player';
+                gameState.selectedGroup = null;
+                gameState.selectedPlayer = null;
+        
+                // 保存并重新渲染
+                saveSettings();
+                saveGameState();
+                renderGroups();
+                renderWheel();
+                updateSelectionProcess();
+            }
+        }
+        
+        // 改进的转盘渲染函数
+        function renderWheel() {
+          // 清空转盘内容
+          wheel.innerHTML = '';
+          wheel.classList.remove('spinning', 'winner');
+          
+          let items = [];
+          
+          if (settings.groupMode && gameState.currentStep === 'group') {
+            items = settings.groups.map((group, index) => `组 ${index + 1}`);
+          } else if (settings.groupMode && gameState.currentStep === 'player') {
+            const group = settings.groups[gameState.selectedGroup];
+            items = group.availablePlayers.length > 0 ? group.availablePlayers : group.players;
+          } else {
+            items = players;
+          }
+          
+          if (items.length === 0) {
+            wheel.innerHTML = '<div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color: #666;">暂无内容</div>';
+            return;
+          }
+          
+          const angle = 360 / items.length;
+          
+          items.forEach((item, index) => {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'wheel-item';
+            itemElement.style.setProperty('--item-rotate', `${index * angle}deg`);
+            itemElement.textContent = item;
+            itemElement.dataset.index = index;
+            
+            wheel.appendChild(itemElement);
+          });
+        }
+        
+        // 改进的旋转函数 - 固定速度和时间
+        function spinWheel() {
+          let items = [];
+          
+          if (settings.groupMode && gameState.currentStep === 'group') {
+            items = settings.groups.map((group, index) => `组 ${index + 1}`);
+          } else if (settings.groupMode && gameState.currentStep === 'player') {
+            const group = settings.groups[gameState.selectedGroup];
+            items = group.availablePlayers.length > 0 ? group.availablePlayers : group.players;
+          } else {
+            items = players;
+          }
+          
+          if (items.length === 0) {
+            alert('没有可选的项！请先添加玩家或分组。');
+            return;
+          }
+          
+          // 添加旋转动画效果
+          wheel.classList.add('spinning');
+          
+          // 固定参数：5圈，固定时间4秒
+          const fixedRotations = 5; // 固定5圈
+          const fixedDuration = 4000; // 固定4秒
+          const angle = 360 / items.length;
+          const winnerIndex = Math.floor(Math.random() * items.length);
+          
+          // 计算停止角度（固定圈数 + 随机获胜位置）
+          const stopAngle = 360 - (winnerIndex * angle) + 360 * fixedRotations;
+          
+          // 使用固定的缓动函数和时间
+          wheel.style.transition = `transform ${fixedDuration}ms cubic-bezier(0.1, 0.8, 0.2, 1.0)`;
+          wheel.style.transform = `rotate(${stopAngle}deg)`;
+          
+          // 添加音效（可选）
+          try {
+            const spinSound = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbFtfdJivrJBhNjVgodDbq2EcBStztvLHfDUSK1aFw/LDd0EcHkFwq/LJhFEmFDRkidvjtnU+GyhTaL3lwJNfNx0mR2Ww3s2ZajwbJkRfq+LLkWQ9GyZCW6jf0J1tQR0nQlql3NGidEUeKERapd3QoXVHIClFWaPb0KR3SCEqRlmi29CleEkiK0dZotvQpXhJIitH');
+            spinSound.volume = 0.3;
+            spinSound.play();
+          } catch (e) {
+            // 忽略音效错误
+          }
+          
+          setTimeout(() => {
+            // 移除旋转动画，添加获胜动画
+            wheel.classList.remove('spinning');
+            wheel.classList.add('winner');
+            
+            // 高亮显示获胜项
+            const winnerItems = wheel.querySelectorAll('.wheel-item');
+            if (winnerItems[winnerIndex]) {
+              winnerItems[winnerIndex].style.background = 'rgba(255, 255, 255, 0.6)';
+              winnerItems[winnerIndex].style.color = '#ff6b6b';
+              winnerItems[winnerIndex].style.fontWeight = 'bold';
+            }
+            
+            // 处理选择结果
+            handleSelectionResult(items, winnerIndex);
+          }, fixedDuration); // 使用固定时间
+        }
+        
+        // 提取选择结果处理逻辑
+        function handleSelectionResult(items, winnerIndex) {
+          if (settings.groupMode && gameState.currentStep === 'group') {
+            // 分组模式 - 选择组
+            gameState.selectedGroup = winnerIndex;
+            gameState.currentStep = 'player';
+            saveGameState();
+            updateSelectionProcess();
+            renderWheel();
+          } else if (settings.groupMode && gameState.currentStep === 'player') {
+            // 分组模式 - 选择玩家
+            const selectedPlayer = items[winnerIndex];
+            gameState.selectedPlayer = selectedPlayer;
+            gameState.currentStep = 'question';
+            
+            const groupIndex = settings.groups.findIndex(group => 
+              group.players.includes(selectedPlayer)
+            );
+            
+            if (groupIndex !== -1) {
+              const playerIndex = settings.groups[groupIndex].availablePlayers.indexOf(selectedPlayer);
+              if (playerIndex !== -1) {
+                settings.groups[groupIndex].availablePlayers.splice(playerIndex, 1);
+              }
+              
+              if (settings.groups[groupIndex].availablePlayers.length === 0) {
+                settings.groups[groupIndex].availablePlayers = [...settings.groups[groupIndex].players];
+              }
+            }
+            
+            saveSettings();
+            saveGameState();
+            updateSelectionProcess();
+            
+            selectedGroupSpan.textContent = `选中组别: 组 ${gameState.selectedGroup + 1}`;
+            selectedPlayerSpan.textContent = selectedPlayer;
+            resultModal.style.display = 'flex';
+          } else {
+            // 非分组模式 - 直接选择玩家
+            const selectedPlayer = items[winnerIndex];
+            selectedPlayerSpan.textContent = selectedPlayer;
+            selectedGroupSpan.textContent = '';
+            resultModal.style.display = 'flex';
+            
+            // 重置游戏状态（非分组模式）
+            setTimeout(() => {
+              resetGameState();
+            }, 4000);
+          }
+        }
+        
+        // 更新选择过程显示
+        function updateSelectionProcess() {
+            if (settings.groupMode) {
+                if (gameState.currentStep === 'group') {
+                    selectionProcessDiv.textContent = '当前选择: 分组';
+                } else if (gameState.currentStep === 'player') {
+                    selectionProcessDiv.textContent = `当前选择: 组 ${gameState.selectedGroup + 1} 的玩家`;
+                } else {
+                    selectionProcessDiv.textContent = '当前选择: 问题类型';
+                }
+            } else {
+                selectionProcessDiv.textContent = '当前选择: 玩家';
+            }
+        }
+        
+        // 切换分组模式
+        function toggleGroupMode() {
+            settings.groupMode = groupModeCheckbox.checked;
+            toggleGroupModeUI();
+            
+            // 重置游戏状态
+            gameState.currentStep = settings.groupMode ? 'group' : 'player';
+            saveGameState();
+            updateSelectionProcess();
+            renderWheel();
+        }
+        
+        function toggleGroupModeUI() {
+            groupSettingsDiv.style.display = settings.groupMode ? 'block' : 'none';
+        }
+        
+        // 添加玩家
+        function addPlayer() {
+            const nameInput = document.getElementById('player-name');
+            const name = nameInput.value.trim();
+            
+            if (name && !players.includes(name)) {
+                players.push(name);
+                savePlayers();
+                renderPlayers();
+                nameInput.value = '';
+            } else if (players.includes(name)) {
+                alert('该玩家已存在！');
+            }
+        }
+        
+        // 移除玩家
+        function removePlayer(player) {
+          players = players.filter(p => p !== player);
+          
+          // 同时从所有分组中移除该玩家
+          settings.groups.forEach(group => {
+            group.players = group.players.filter(p => p !== player);
+            group.availablePlayers = group.availablePlayers.filter(p => p !== player);
+          });
+          
+          savePlayers();
+          saveSettings();
+          renderPlayers();
+          renderGroups();
+        }
+        
+        // 批量添加题目
+        function addBulkQuestions() {
+            const textArea = document.getElementById('bulk-questions');
+            const typeSelect = document.getElementById('bulk-question-type');
+            const type = typeSelect.value;
+            let lines = textArea.value.split('\n');
+            
+            let addedCount = 0;
+            
+            lines.forEach(line => {
+                let text = line.trim();
+                if (text) {
+                    questions[type].push(text);
+                    addedCount++;
+                }
+            });
+            
+            if (addedCount > 0) {
+                saveQuestions();
+                renderQuestions();
+                textArea.value = '';
+                alert(`成功添加 ${addedCount} 个题目！`);
+            } else {
+                alert('没有检测到有效的题目！');
+            }
+        }
+        
+        // 移除题目
+        function removeQuestion(type, index) {
+          questions[type].splice(index, 1);
+          saveQuestions();
+          renderQuestions();
+        }
+        
+        // 创建分组
+        function createGroups() {
+            const groupCount = parseInt(document.getElementById('group-count').value) || 3;
+            
+            if (players.length < groupCount) {
+                alert(`玩家数量(${players.length})不足以分成${groupCount}组！`);
+                return;
+            }
+            
+            settings.groups = [];
+            
+            // 随机打乱玩家顺序
+            const shuffledPlayers = [...players].sort(() => Math.random() - 0.5);
+            
+            // 创建分组
+            for (let i = 0; i < groupCount; i++) {
+                settings.groups.push({
+                    players: [],
+                    availablePlayers: []
+                });
+            }
+            
+            // 分配玩家到各组
+            shuffledPlayers.forEach((player, index) => {
+                const groupIndex = index % groupCount;
+                settings.groups[groupIndex].players.push(player);
+                settings.groups[groupIndex].availablePlayers.push(player);
+            });
+            
+            saveSettings();
+            renderGroups();
+            renderWheel();
+            
+            // 重置游戏状态
+            gameState.currentStep = 'group';
+            gameState.selectedGroup = null;
+            gameState.selectedPlayer = null;
+            saveGameState();
+            updateSelectionProcess();
+            renderWheel();
+            
+            alert(`已随机创建 ${groupCount} 个分组！`);
+        }
+        
+        // 添加自定义分组
+        function addCustomGroup() {
+            settings.groups.push({
+                players: [],
+                availablePlayers: []
+            });
+            
+            saveSettings();
+            renderGroups();
+            renderWheel();
+        }
+        
+        // 移除分组
+        function removeGroup(index) {
+            if (settings.groups[index].players.length > 0) {
+                if (!confirm(`组 ${index + 1} 中还有玩家，确定要删除吗？`)) {
+                    return;
+                }
+                
+                // 将玩家移回未分组状态
+                settings.groups[index].players.forEach(player => {
+                    if (!players.includes(player)) {
+                        players.push(player);
+                    }
+                });
+                
+                savePlayers();
+            }
+            
+            settings.groups.splice(index, 1);
+            saveSettings();
+            renderPlayers();
+            renderGroups();
+            renderWheel();
+            
+            // 更新游戏状态
+            if (gameState.currentStep === 'group' && gameState.selectedGroup === index) {
+                gameState.selectedGroup = null;
+                saveGameState();
+                updateSelectionProcess();
+            }
+        }
+        
+        function resetGroups() {
+            if (confirm('确定要重置所有分组吗？所有分组将被清除，玩家将回到未分组状态！')) {
+                settings.groups = [];
+                saveSettings();
+                renderGroups();
+                renderWheel();
+        
+                // 更新游戏状态
+                gameState.currentStep = 'group';
+                gameState.selectedGroup = null;
+                saveGameState();
+                updateSelectionProcess();
+                renderWheel();
+        
+                alert('所有分组已重置！');
+            }
+        }
+        // 旋转轮盘
+        function spinWheel() {
+            let items = [];
+            
+            if (settings.groupMode && gameState.currentStep === 'group') {
+                items = settings.groups.map((group, index) => `组 ${index + 1}`);
+            } else if (settings.groupMode && gameState.currentStep === 'player') {
+                const group = settings.groups[gameState.selectedGroup];
+                items = group.availablePlayers.length > 0 ? group.availablePlayers : group.players;
+            } else {
+                items = players;
+            }
+            
+            if (items.length === 0) {
+                alert('没有可选的项！请先添加玩家或分组。');
+                return;
+            }
+            
+            const rotations = 3 + Math.random() * 5; // 3-8圈
+            const angle = 360 / items.length;
+            const winnerIndex = Math.floor(Math.random() * items.length);
+            const stopAngle = 360 - (winnerIndex * angle) + 360 * rotations;
+            
+            wheel.style.transform = `rotate(${stopAngle}deg)`;
+            
+            setTimeout(() => {
+                if (settings.groupMode && gameState.currentStep === 'group') {
+                    // 选择了组
+                    gameState.selectedGroup = winnerIndex;
+                    gameState.currentStep = 'player';
+                    saveGameState();
+                    updateSelectionProcess();
+                    renderWheel();
+                } else if (settings.groupMode && gameState.currentStep === 'player') {
+                    // 选择了玩家
+                    const selectedPlayer = items[winnerIndex];
+                    gameState.selectedPlayer = selectedPlayer;
+                    gameState.currentStep = 'question';
+                    
+                    // 从可用玩家中移除该玩家
+                    const groupIndex = settings.groups.findIndex(group => 
+                        group.players.includes(selectedPlayer)
+                    );
+                    
+                    if (groupIndex !== -1) {
+                        const playerIndex = settings.groups[groupIndex].availablePlayers.indexOf(selectedPlayer);
+                        if (playerIndex !== -1) {
+                            settings.groups[groupIndex].availablePlayers.splice(playerIndex, 1);
+                        }
+                        
+                        // 检查是否需要重置该组
+                        if (settings.groups[groupIndex].availablePlayers.length === 0) {
+                            settings.groups[groupIndex].availablePlayers = [...settings.groups[groupIndex].players];
+                        }
+                    }
+                    
+                    saveSettings();
+                    saveGameState();
+                    updateSelectionProcess();
+                    
+                    selectedGroupSpan.textContent = `选中组别: 组 ${gameState.selectedGroup + 1}`;
+                    selectedPlayerSpan.textContent = selectedPlayer;
+                    resultModal.style.display = 'flex';
+                } else {
+                    // 非分组模式，直接选择玩家
+                    selectedPlayerSpan.textContent = items[winnerIndex];
+                    selectedGroupSpan.textContent = '';
+                    resultModal.style.display = 'flex';
+                }
+            }, 3000);
+        }
+        
+        // 显示问题
+        function showQuestion(type) {
+            resultModal.style.display = 'none';
+            
+            const questionsOfType = questions[type];
+            if (questionsOfType.length === 0) {
+                alert(`没有${type === 'truth' ? '真心话' : '大冒险'}题目，请先添加题目！`);
+                return;
+            }
+            
+            // 获取未使用的问题
+            const unusedQuestions = questionsOfType.filter((question, index) => 
+                !usedQuestions[type].has(index)
+            );
+            
+            if (unusedQuestions.length === 0) {
+                // 所有问题都已使用，重置并提示
+                usedQuestions[type].clear();
+                saveQuestions();
+                alert(`所有${type === 'truth' ? '真心话' : '大冒险'}问题已用完，已重置！`);
+                showQuestion(type); // 重新调用
+                return;
+            }
+            
+            // 随机选择一个未使用的问题
+            const randomIndex = Math.floor(Math.random() * unusedQuestions.length);
+            const selectedQuestion = unusedQuestions[randomIndex];
+            
+            // 找到这个问题的原始索引
+            const originalIndex = questionsOfType.indexOf(selectedQuestion);
+            
+            // 标记为已使用
+            usedQuestions[type].add(originalIndex);
+            saveQuestions();
+            
+            questionContent.textContent = selectedQuestion;
+            questionTypeTitle.textContent = type === 'truth' ? '真心话' : '大冒险';
+            
+            // 更新拒绝按钮状态
+            const player = gameState.selectedPlayer || selectedPlayerSpan.textContent;
+            const refuseCount = stats[player] || 0;
+            refuseCountSpan.textContent = refuseCount;
+            maxRefuseCountSpan.textContent = settings.maxRefusals;
+            
+            // 检查是否达到拒绝上限
+            if (settings.maxRefusals > 0 && refuseCount >= settings.maxRefusals) {
+                document.getElementById('refuse-btn').disabled = true;
+                document.getElementById('refuse-btn').style.opacity = '0.5';
+            } else {
+                document.getElementById('refuse-btn').disabled = false;
+                document.getElementById('refuse-btn').style.opacity = '1';
+            }
+            
+            questionModal.style.display = 'flex';
+        }
+        
+        // 拒绝回答
+        function refuseAnswer() {
+            const player = gameState.selectedPlayer || selectedPlayerSpan.textContent;
+            stats[player] = (stats[player] || 0) + 1;
+            saveStats();
+            renderStats();
+            
+            // 检查是否达到拒绝上限
+            if (settings.maxRefusals > 0 && stats[player] >= settings.maxRefusals) {
+                alert(`${player} 已达到拒绝上限，下次将不能再拒绝回答！`);
+            }
+            
+            // 重置游戏状态
+            resetGameState();
+            questionModal.style.display = 'none';
+        }
+        
+        // 关闭问题模态框
+        function closeQuestionModal() {
+            // 重置游戏状态
+            resetGameState();
+            questionModal.style.display = 'none';
+        }
+        
+        // 重置游戏状态
+        function resetGameState() {
+            gameState.currentStep = settings.groupMode ? 'group' : 'player';
+            gameState.selectedPlayer = null;
+            saveGameState();
+            updateSelectionProcess();
+            renderWheel();
+        }
+        
+        // 保存设置
+        function saveSettings() {
+            settings.maxRefusals = parseInt(document.getElementById('max-refusals').value) || 3;
+            settings.groupCount = parseInt(document.getElementById('group-count').value) || 3;
+            
+            localStorage.setItem('truthOrDareSettings', JSON.stringify(settings));
+        }
+        
+        // 排序统计
+        function sortStats(by) {
+            renderStats(by);
+        }
+        // 添加在 resetAllData 函数之前
+        // 重置题目使用状态
+        function resetQuestionsUsage() {
+            if (confirm('确定要重置题目使用状态吗？所有题目将重新变为可用状态！')) {
+                usedQuestions.truth.clear();
+                usedQuestions.dare.clear();
+                saveQuestions();
+                alert('题目使用状态已重置！');
+            }
+        }        
+        // 重置所有数据
+        function resetAllData() {
+            if (confirm('确定要重置所有数据吗？这将清除所有玩家、题目、统计和设置！')) {
+                players = [];
+                questions = { truth: [], dare: [] };
+                usedQuestions = { truth: new Set(), dare: new Set() }; // 添加这行
+                stats = {};
+                settings = {
+                    maxRefusals: 3,
+                    groupMode: false,
+                    groupCount: 3,
+                    groups: []
+                };
+                gameState = {
+                    currentStep: 'player',
+                    selectedGroup: null,
+                    selectedPlayer: null,
+                    availablePlayers: []
+                };
+                
+                savePlayers();
+                saveQuestions();
+                saveStats();
+                saveSettings();
+                saveGameState();
+                
+                renderPlayers();
+                renderQuestions();
+                renderStats();
+                renderGroups();
+                updateSelectionProcess();
+                renderWheel();
+                
+                // 更新UI
+                document.getElementById('max-refusals').value = settings.maxRefusals;
+                document.getElementById('group-count').value = settings.groupCount;
+                groupModeCheckbox.checked = false;
+                toggleGroupModeUI();
+                
+                alert('所有数据已重置！');
+            }
+        }
+        
+        // 保存数据到本地存储
+        function savePlayers() {
+            localStorage.setItem('truthOrDarePlayers', JSON.stringify(players));
+        }
+        
+        function saveQuestions() {
+            localStorage.setItem('truthOrDareQuestions', JSON.stringify(questions));
+        }
+        
+        function saveStats() {
+            localStorage.setItem('truthOrDareStats', JSON.stringify(stats));
+        }
+        
+        function saveGameState() {
+            localStorage.setItem('truthOrDareGameState', JSON.stringify(gameState));
+        }
+        
+        // 初始化应用
+        init();
+    </script>
+</body>
+</html>
